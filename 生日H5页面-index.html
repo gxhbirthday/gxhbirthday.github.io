@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Gong Xuhe · 二十岁生日宴</title>
+<script src="https://unpkg.com/mqtt@4.3.7/dist/mqtt.min.js"></script>
+<style>
+  :root{
+    --bg:#faf9f6;
+    --ink:#1c1b19;
+    --muted:#8a8780;
+    --line:#e6e2d8;
+    --gold:#b89b5e;
+    --gold-soft:#d9c9a3;
+    --card:#ffffff;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",Arial,sans-serif;
+    background:var(--bg);color:var(--ink);
+    min-height:100vh;line-height:1.5;
+  }
+  .wrap{max-width:640px;margin:0 auto;padding:0 22px 60px}
+
+  /* 顶部 */
+  header{padding:52px 0 30px;text-align:center}
+  .eyebrow{font-size:11px;letter-spacing:.32em;color:var(--gold);text-transform:uppercase}
+  h1{font-size:32px;font-weight:600;letter-spacing:.04em;margin:14px 0 6px}
+  .sub{font-size:13px;color:var(--muted);letter-spacing:.08em}
+  .rule{width:40px;height:1px;background:var(--gold);margin:22px auto 0}
+
+  /* 倒计时 */
+  .countdown{margin:34px 0 12px;text-align:center}
+  .cd-label{font-size:12px;color:var(--muted);letter-spacing:.2em;margin-bottom:16px}
+  .cd-grid{display:flex;justify-content:center;gap:14px}
+  .cd-item{min-width:76px}
+  .cd-num{font-size:44px;font-weight:300;font-variant-numeric:tabular-nums;letter-spacing:-.02em;line-height:1}
+  .cd-unit{font-size:11px;color:var(--muted);letter-spacing:.15em;margin-top:8px}
+  .cd-sep{font-size:34px;color:var(--gold-soft);font-weight:300;line-height:1;padding-top:4px}
+  .cd-note{font-size:12px;color:var(--muted);margin-top:18px}
+
+  /* 第二个倒计时：活动（待定） */
+  .countdown--event{
+    margin:28px 0 0;padding:24px 18px;text-align:center;
+    border:1px solid var(--line);border-radius:14px;background:var(--card);
+  }
+  .cd-event-label{font-size:12px;color:var(--muted);letter-spacing:.2em;margin-bottom:14px}
+  .cd-event-value{font-size:30px;font-weight:300;color:var(--gold);letter-spacing:.08em}
+  .cd-event-note{font-size:12px;color:var(--muted);margin-top:10px}
+  .cd-event-value.tbd{color:var(--gold-soft)}
+
+  /* 留言墙标题 */
+  .section-head{display:flex;align-items:baseline;justify-content:space-between;margin:44px 0 18px}
+  .section-head h2{font-size:18px;font-weight:600;letter-spacing:.04em}
+  .section-head .count{font-size:12px;color:var(--muted)}
+  .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#4caf7d;margin-right:6px;vertical-align:middle}
+
+  /* 留言列表 */
+  .wall{display:flex;flex-direction:column;gap:12px;padding-bottom:8px}
+  .msg{
+    background:var(--card);border:1px solid var(--line);border-radius:14px;
+    padding:16px 18px;animation:rise .45s ease both;
+  }
+  @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  .msg-top{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+  .avatar{
+    width:30px;height:30px;border-radius:50%;flex:0 0 30px;
+    display:flex;align-items:center;justify-content:center;
+    background:var(--gold-soft);color:#fff;font-size:13px;font-weight:600;
+  }
+  .msg-name{font-size:13px;font-weight:600}
+  .msg-time{font-size:11px;color:var(--muted);margin-left:auto}
+  .msg-text{font-size:14px;color:#3a3833;line-height:1.65;word-break:break-word;white-space:pre-wrap}
+  .empty{text-align:center;color:var(--muted);font-size:13px;padding:44px 0;border:1px dashed var(--line);border-radius:14px}
+
+  /* 输入区 */
+  .composer{
+    position:sticky;bottom:0;background:rgba(250,249,246,.97);
+    backdrop-filter:blur(10px);padding:14px 0 calc(16px + env(safe-area-inset-bottom));margin-top:26px;
+    border-top:1px solid var(--line);
+  }
+  .composer-inner{display:flex;flex-direction:column;gap:10px}
+  .row{display:flex;gap:10px}
+  input,textarea{
+    font-family:inherit;font-size:14px;color:var(--ink);
+    border:1px solid var(--line);border-radius:10px;background:#fff;
+    padding:12px 14px;outline:none;transition:border-color .2s;
+  }
+  input:focus,textarea:focus{border-color:var(--gold)}
+  input{width:38%}
+  textarea{width:62%;resize:none;height:44px}
+  button{
+    font-family:inherit;font-size:14px;font-weight:600;letter-spacing:.08em;
+    background:var(--ink);color:#fff;border:none;border-radius:10px;
+    padding:0 22px;cursor:pointer;transition:opacity .2s;
+  }
+  button:active{opacity:.7}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  .hint{font-size:11px;color:var(--muted);text-align:center}
+
+  /* 页脚 */
+  footer{text-align:center;margin-top:40px;font-size:11px;color:var(--muted);letter-spacing:.1em}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Birthday Party · Invitation</div>
+    <h1>二十岁生日宴</h1>
+    <div class="sub">Gong Xuhe</div>
+    <div class="rule"></div>
+  </header>
+
+  <section class="countdown">
+    <div class="cd-label">距离生日2027.10.12还有</div>
+    <div class="cd-grid">
+      <div class="cd-item"><div class="cd-num" id="cdD">--</div><div class="cd-unit">天</div></div>
+      <div class="cd-sep">:</div>
+      <div class="cd-item"><div class="cd-num" id="cdH">--</div><div class="cd-unit">时</div></div>
+      <div class="cd-sep">:</div>
+      <div class="cd-item"><div class="cd-num" id="cdM">--</div><div class="cd-unit">分</div></div>
+      <div class="cd-sep">:</div>
+      <div class="cd-item"><div class="cd-num" id="cdS">--</div><div class="cd-unit">秒</div></div>
+    </div>
+    <div class="cd-note" id="cdNote">2027年10月12日</div>
+  </section>
+
+  <section class="countdown countdown--event">
+    <div class="cd-event-label">距离生日宴还有</div>
+    <div class="cd-event-value tbd" id="eventValue">时间待定</div>
+    <div class="cd-event-note" id="eventNote">临近生日月公布</div>
+  </section>
+
+  <div class="section-head">
+    <h2><span class="dot" id="statusDot"></span>祝福留言墙</h2>
+    <span class="count" id="msgCount">0 条祝福</span>
+  </div>
+
+  <div class="wall" id="wall">
+    <div class="empty" id="empty">还没有祝福，来写下第一条吧</div>
+  </div>
+
+  <div class="composer">
+    <div class="composer-inner">
+      <div class="row">
+        <input id="nameInput" type="text" maxlength="12" placeholder="你的名字">
+        <textarea id="textInput" maxlength="140" placeholder="写句祝福吧…"></textarea>
+      </div>
+      <div class="row">
+        <button id="sendBtn" style="flex:1">发送祝福</button>
+      </div>
+      <div class="hint" id="hint">祝福会实时出现在所有人的屏幕上</div>
+    </div>
+  </div>
+
+  <footer>WITH LOVE · GONG XUHE</footer>
+</div>
+
+<script>
+/* ---------- 倒计时 1：生日（下一个 10月12日 00:00）---------- */
+function targetDate(){
+  const now=new Date();
+  let y=now.getFullYear();
+  let t=new Date(y,9,12,0,0,0);
+  if(now.getTime()>t.getTime()) t=new Date(y+1,9,12,0,0,0);
+  return t;
+}
+const target=targetDate();
+document.getElementById('cdNote').textContent=target.getFullYear()+'年10月12日';
+function tick(){
+  let diff=Math.max(0,target.getTime()-Date.now());
+  const d=Math.floor(diff/86400000); diff-=d*86400000;
+  const h=Math.floor(diff/3600000); diff-=h*3600000;
+  const m=Math.floor(diff/60000); diff-=m*60000;
+  const s=Math.floor(diff/1000);
+  const p=n=>String(n).padStart(2,'0');
+  document.getElementById('cdD').textContent=d;
+  document.getElementById('cdH').textContent=p(h);
+  document.getElementById('cdM').textContent=p(m);
+  document.getElementById('cdS').textContent=p(s);
+}
+tick(); setInterval(tick,1000);
+
+/* ---------- 倒计时 2：生日宴活动时间 ----------
+   填法：把 EVENT_DATE 改成 '2027-10-02T18:00:00' 这种格式即可自动倒计时。
+   留空则显示"时间待定"。以后给我日期我改这一行重新发布。 */
+const EVENT_DATE=''; // ← 活动时间，例：'2027-10-02T18:00:00'
+(function(){
+  const val=document.getElementById('eventValue');
+  const note=document.getElementById('eventNote');
+  if(!EVENT_DATE){
+    val.textContent='时间待定';
+    val.classList.add('tbd');
+    note.textContent='临近生日月公布';
+    return;
+  }
+  const t=new Date(EVENT_DATE.replace(' ','T'));
+  val.classList.remove('tbd');
+  function tEvent(){
+    let diff=t.getTime()-Date.now();
+    if(diff<=0){ val.textContent='活动进行中'; note.textContent=''; return; }
+    const d=Math.floor(diff/86400000); diff-=d*86400000;
+    const h=Math.floor(diff/3600000); diff-=h*3600000;
+    const m=Math.floor(diff/60000);
+    val.textContent=d+' 天 '+h+' 时 '+m+' 分';
+    note.textContent=t.getFullYear()+'年'+(t.getMonth()+1)+'月'+t.getDate()+'日';
+  }
+  tEvent(); setInterval(tEvent,30000);
+})();
+
+/* ---------- 共享留言墙（MQTT 实时 + localStorage 缓存）---------- */
+const TOPIC='gxh-birthday-20/wall';
+const TOPIC_HISTORY='gxh-birthday-20/history';
+const STORE_KEY='gxh-bday-msgs';
+const BROKER='wss://broker.emqx.io:8084/mqtt';
+const MY_ID='dev-'+Math.random().toString(16).slice(2);
+
+let client=null;
+let messages=[];
+try{ messages=JSON.parse(localStorage.getItem(STORE_KEY)||'[]'); }catch(e){ messages=[]; }
+
+const wall=document.getElementById('wall');
+const emptyEl=document.getElementById('empty');
+const countEl=document.getElementById('msgCount');
+const dot=document.getElementById('statusDot');
+
+function render(){
+  wall.innerHTML='';
+  if(messages.length===0){
+    wall.appendChild(emptyEl);
+    emptyEl.style.display='block';
+  }else{
+    messages.slice().reverse().forEach(m=>{
+      const el=document.createElement('div');
+      el.className='msg';
+      const top=document.createElement('div');
+      top.className='msg-top';
+      const av=document.createElement('div');
+      av.className='avatar';
+      av.textContent=(m.name||'?').slice(0,1);
+      const nm=document.createElement('div');
+      nm.className='msg-name';
+      nm.textContent=m.name||'匿名';
+      const tm=document.createElement('div');
+      tm.className='msg-time';
+      tm.textContent=m.time||'';
+      top.append(av,nm,tm);
+      const tx=document.createElement('div');
+      tx.className='msg-text';
+      tx.textContent=m.text;
+      el.append(top,tx);
+      wall.appendChild(el);
+    });
+  }
+  countEl.textContent=messages.length+' 条祝福';
+}
+render();
+
+function save(){
+  try{ localStorage.setItem(STORE_KEY,JSON.stringify(messages.slice(-200))); }catch(e){}
+}
+
+function addMessage(m){
+  if(!m||!m.text||messages.some(x=>x.id===m.id)) return;
+  messages.push(m);
+  save();
+  render();
+}
+
+/* 连接 MQTT */
+function connect(){
+  client=mqtt.connect(BROKER,{clientId:MY_ID,clean:true});
+  client.on('connect',()=>{
+    dot.style.background='#4caf7d';
+    client.subscribe(TOPIC);
+    client.subscribe(TOPIC_HISTORY);
+    // 广播请求：在线设备把各自历史发出来
+    client.publish(TOPIC_HISTORY,JSON.stringify({type:'request',from:MY_ID}));
+  });
+  client.on('message',(topic,payload)=>{
+    try{
+      const data=JSON.parse(payload.toString());
+      if(topic===TOPIC_HISTORY){
+        if(data.type==='request'){
+          // 别人请求历史，我回传我的（只回一次，稍作延迟错开）
+          if(data.from!==MY_ID && messages.length){
+            setTimeout(()=>{
+              client.publish(TOPIC_HISTORY,JSON.stringify({type:'sync',to:data.from,list:messages}));
+            }, 300+Math.random()*700);
+          }
+        }else if(data.type==='sync' && data.to===MY_ID){
+          (data.list||[]).forEach(addMessage);
+        }
+      }else{
+        addMessage(data);
+      }
+    }catch(e){}
+  });
+  client.on('offline',()=>{ dot.style.background='#ccc'; });
+  client.on('error',()=>{ dot.style.background='#ccc'; });
+}
+if(typeof mqtt!=='undefined') connect();
+
+/* 发送 */
+const nameInput=document.getElementById('nameInput');
+const textInput=document.getElementById('textInput');
+const sendBtn=document.getElementById('sendBtn');
+const hint=document.getElementById('hint');
+
+sendBtn.addEventListener('click',()=>{
+  const name=(nameInput.value||'').trim()||'匿名';
+  const text=(textInput.value||'').trim();
+  if(!text){ hint.textContent='先写点祝福内容吧'; return; }
+  const now=new Date();
+  const m={
+    id:Date.now()+'-'+Math.random().toString(16).slice(2),
+    name:name,text:text,
+    time:String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0')
+  };
+  if(client&&client.connected){
+    client.publish(TOPIC,JSON.stringify(m));
+    addMessage(m);
+    textInput.value='';
+    hint.textContent='祝福已送出，会实时出现在所有人的屏幕上';
+  }else{
+    hint.textContent='连接中，请稍候再试';
+  }
+});
+</script>
+</body>
+</html>
