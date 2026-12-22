@@ -302,6 +302,19 @@ function connect(){
 }
 if(typeof mqtt!=='undefined') connect();
 
+/* ---------- 新祝福推送到手机（Bark）----------
+   宾客写祝福时，主人手机收到推送通知。 */
+const BARK_KEY='LDAKvV24cDY5iHEepvs3vf';
+
+function pushToWechat(name, text){
+  if(!BARK_KEY) return;
+  var title=encodeURIComponent('🎂 新祝福 · '+name);
+  var body=encodeURIComponent(text);
+  var url='https://api.day.app/'+BARK_KEY+'/'+title+'/'+body+'?group=生日宴';
+  var img=new Image();
+  img.src=url;
+}
+
 /* 发送 */
 const nameInput=document.getElementById('nameInput');
 const textInput=document.getElementById('textInput');
@@ -321,6 +334,7 @@ sendBtn.addEventListener('click',()=>{
   if(client&&client.connected){
     client.publish(TOPIC,JSON.stringify(m));
     addMessage(m);
+    pushToWechat(name,text);
     textInput.value='';
     hint.textContent='祝福已送出，会实时出现在所有人的屏幕上';
   }else{
