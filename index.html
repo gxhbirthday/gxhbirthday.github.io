@@ -21,7 +21,8 @@
     background:var(--bg);color:var(--ink);
     min-height:100vh;line-height:1.5;
   }
-  .wrap{max-width:640px;margin:0 auto;padding:0 22px 60px}
+  .wrap{max-width:640px;margin:0 auto;padding:0 22px 140px;opacity:0;transform:translateY(10px);transition:opacity 1.8s ease, transform 1.8s ease}
+  .wrap.revealed{opacity:1;transform:none}
 
   /* 顶部 */
   header{padding:52px 0 30px;text-align:center}
@@ -101,9 +102,76 @@
 
   /* 页脚 */
   footer{text-align:center;margin-top:40px;font-size:11px;color:var(--muted);letter-spacing:.1em}
+
+  /* ===== 全屏对开请帖开场 ===== */
+  .envelope-screen{
+    position:fixed;inset:0;z-index:100;overflow:hidden;
+    background:transparent;
+    transition:opacity .6s ease 2.2s;
+  }
+  .envelope-screen.open{opacity:0;pointer-events:none}
+  .env-top{position:absolute;top:9%;left:0;right:0;z-index:6;
+    font-size:11px;letter-spacing:.34em;color:#b89b5e;text-transform:uppercase;
+    text-align:center;transition:opacity .6s}
+  .envelope-screen.open .env-top{opacity:0}
+
+  .invite{
+    position:absolute;inset:0;width:100%;height:100%;
+    perspective:2200px;
+  }
+  /* 左右两扇铺满全屏的黑金门 */
+  .door{
+    position:absolute;top:0;width:50%;height:100%;z-index:2;
+    background:radial-gradient(circle at 50% 50%,rgba(212,180,106,.07),transparent 72%),
+               linear-gradient(145deg,#2a241b,#14110d);
+    box-shadow:inset 0 0 0 1px rgba(184,155,94,.14);
+    transition:transform 2.0s cubic-bezier(.37,.0,.16,1);
+    backface-visibility:hidden;
+    will-change:transform;
+  }
+  .door-left{left:0;transform-origin:left center}
+  .door-right{right:0;transform-origin:right center}
+  .door::after{
+    content:"";position:absolute;top:22px;bottom:22px;width:calc(100% - 44px);
+    border:1px solid rgba(212,180,106,.45);pointer-events:none;
+  }
+  .door-left::after{left:22px;border-right:none}
+  .door-right::after{right:22px;border-left:none}
+  .envelope-screen.open .door-left{transform:rotateY(-165deg)}
+  .envelope-screen.open .door-right{transform:rotateY(165deg)}
+
+  .wax{
+    position:absolute;top:50%;left:50%;z-index:5;transform:translate(-50%,-50%);
+    width:64px;height:64px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,#c0392b,#8e2318 70%,#5e140c);
+    display:flex;align-items:center;justify-content:center;cursor:pointer;
+    border:2px solid #d4b46a;
+    box-shadow:0 6px 20px rgba(0,0,0,.55), inset 0 2px 5px rgba(255,255,255,.18), 0 0 0 3px rgba(212,180,106,.25);
+    transition:transform .5s ease, opacity .5s ease;
+  }
+  .wax:active{transform:translate(-50%,-50%) scale(.92)}
+  .wax span{font-family:"STHeiti Medium",serif;font-size:25px;font-weight:600;color:#f0d48a;text-shadow:0 1px 3px rgba(0,0,0,.4);opacity:1}
+  .envelope-screen.open .wax{transform:translate(-50%,-50%) scale(.3);opacity:0}
+
+  .env-tap{position:absolute;bottom:9%;left:0;right:0;z-index:6;
+    font-size:11px;letter-spacing:.22em;color:#8a7b60;text-align:center;
+    animation:breathe 2.4s ease-in-out infinite;transition:opacity .5s}
+  @keyframes breathe{0%,100%{opacity:.45}50%{opacity:1}}
+  .envelope-screen.open .env-tap{opacity:0}
 </style>
 </head>
 <body>
+
+<div class="envelope-screen" id="envelopeScreen">
+  <div class="env-top">A LETTER FOR YOU</div>
+  <div class="invite">
+    <div class="door door-left"></div>
+    <div class="door door-right"></div>
+    <div class="wax" id="waxSeal"><span>开</span></div>
+  </div>
+  <div class="env-tap" id="envTap">轻触火漆印 · 展开请帖</div>
+</div>
+
 <div class="wrap">
   <header>
     <div class="eyebrow">Birthday Party · Invitation</div>
@@ -158,6 +226,23 @@
 </div>
 
 <script>
+/* ---------- 拆信开场 ---------- */
+(function(){
+  var screen=document.getElementById('envelopeScreen');
+  var seal=document.getElementById('waxSeal');
+  function openLetter(){
+    if(screen.classList.contains('open')) return;
+    screen.classList.add('open');
+    // 门推开、内页稍停后，主页面整体缓缓淡入
+    setTimeout(function(){
+      var w=document.querySelector('.wrap');
+      if(w) w.classList.add('revealed');
+    }, 1200);
+    setTimeout(function(){ screen.style.display='none'; }, 3000);
+  }
+  seal.addEventListener('click',openLetter);
+})();
+
 /* ---------- 倒计时 1：生日（下一个 10月12日 00:00）---------- */
 function targetDate(){
   const now=new Date();
