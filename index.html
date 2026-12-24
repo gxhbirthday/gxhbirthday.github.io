@@ -55,6 +55,13 @@
   .section-head{display:flex;align-items:baseline;justify-content:space-between;margin:44px 0 18px}
   .section-head h2{font-size:18px;font-weight:600;letter-spacing:.04em}
   .section-head .count{font-size:12px;color:var(--muted)}
+  .tools{display:flex;gap:8px;margin:-6px 0 16px}
+  .tools button{
+    font-size:11px;font-weight:500;letter-spacing:.06em;
+    background:transparent;color:var(--gold);border:1px solid var(--gold-soft);
+    border-radius:8px;padding:7px 12px;cursor:pointer;transition:background .2s;
+  }
+  .tools button:active{background:rgba(184,155,94,.12)}
   .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#4caf7d;margin-right:6px;vertical-align:middle}
 
   /* 留言列表 */
@@ -203,6 +210,11 @@
   <div class="section-head">
     <h2><span class="dot" id="statusDot"></span>祝福留言墙</h2>
     <span class="count" id="msgCount">0 条祝福</span>
+  </div>
+
+  <div class="tools">
+    <button id="exportBtn" type="button">导出祝福</button>
+    <button id="copyBtn" type="button">复制全部</button>
   </div>
 
   <div class="wall" id="wall">
@@ -398,6 +410,40 @@ function pushToWechat(name, text){
   var url='https://api.day.app/'+BARK_KEY+'/'+title+'/'+body+'?group=生日宴';
   var img=new Image();
   img.src=url;
+}
+
+/* ---------- 导出 / 复制全部祝福 ---------- */
+function blessingsText(){
+  const sorted=messages.slice().sort((a,b)=>new Date(a.ts||0)-new Date(b.ts||0));
+  const lines=['Gong Xuhe · 二十岁生日宴 祝福留言', '共 '+sorted.length+' 条', ''];
+  sorted.forEach((m,i)=>{
+    lines.push((i+1)+'. '+(m.name||'匿名')+'（'+(m.time||'')+'）：');
+    lines.push('   '+(m.text||''));
+  });
+  return lines.join('\n');
+}
+document.getElementById('exportBtn').addEventListener('click',()=>{
+  if(!messages.length){ alert('还没有祝福可以导出'); return; }
+  const blob=new Blob(['\ufeff'+blessingsText()],{type:'text/plain;charset=utf-8'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='生日宴祝福留言-'+new Date().toISOString().slice(0,10)+'.txt';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+});
+document.getElementById('copyBtn').addEventListener('click',()=>{
+  if(!messages.length){ alert('还没有祝福可以复制'); return; }
+  const txt=blessingsText();
+  const done=()=>{ const b=document.getElementById('copyBtn'); b.textContent='已复制 ✓'; setTimeout(()=>b.textContent='复制全部',1800); };
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(done).catch(()=>fallbackCopy(txt,done));
+  }else fallbackCopy(txt,done);
+});
+function fallbackCopy(txt,done){
+  const ta=document.createElement('textarea'); ta.value=txt; ta.style.position='fixed'; ta.style.opacity='0';
+  document.body.appendChild(ta); ta.select();
+  try{ document.execCommand('copy'); done(); }catch(e){ alert('复制失败，可用「导出祝福」'); }
+  ta.remove();
 }
 
 /* 发送 */
