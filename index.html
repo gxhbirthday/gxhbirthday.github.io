@@ -32,14 +32,19 @@
   .rule{width:40px;height:1px;background:var(--gold);margin:22px auto 0}
 
   /* 倒计时 */
-  .countdown{margin:34px 0 12px;text-align:center}
+  .countdown{margin:34px 0 12px;text-align:center;position:relative;overflow:hidden}
+  .nj-cd-water{
+    position:absolute;left:50%;bottom:0;transform:translateX(-50%);
+    width:112%;height:auto;opacity:.46;pointer-events:none;z-index:0;
+    display:block;stroke:#b89b5e;
+  }
+  .countdown > *:not(.nj-cd-water){position:relative;z-index:1}
   .cd-label{font-size:12px;color:var(--muted);letter-spacing:.2em;margin-bottom:16px}
   .cd-grid{display:flex;justify-content:center;gap:14px}
   .cd-item{min-width:76px}
   .cd-num{font-size:44px;font-weight:300;font-variant-numeric:tabular-nums;letter-spacing:-.02em;line-height:1}
   .cd-unit{font-size:11px;color:var(--muted);letter-spacing:.15em;margin-top:8px}
   .cd-sep{font-size:34px;color:var(--gold-soft);font-weight:300;line-height:1;padding-top:4px}
-  .cd-note{font-size:12px;color:var(--muted);margin-top:18px}
 
   /* 第二个倒计时：活动（待定） */
   .countdown--event{
@@ -110,73 +115,363 @@
   /* 页脚 */
   footer{text-align:center;margin-top:40px;font-size:11px;color:var(--muted);letter-spacing:.1em}
 
-  /* ===== 全屏对开请帖开场 ===== */
+  /* ===== 平铺请帖开场：印章受碰摇晃→裂开→像翻书一样翻开两页 ===== */
   .envelope-screen{
     position:fixed;inset:0;z-index:100;overflow:hidden;
     background:transparent;
-    transition:opacity .6s ease 2.2s;
+    transition:opacity .8s ease 1.7s;
   }
   .envelope-screen.open{opacity:0;pointer-events:none}
-  .env-top{position:absolute;top:9%;left:0;right:0;z-index:6;
+  .env-top{position:absolute;top:9%;left:0;right:0;z-index:8;
     font-size:11px;letter-spacing:.34em;color:#b89b5e;text-transform:uppercase;
     text-align:center;transition:opacity .6s}
-  .envelope-screen.open .env-top{opacity:0}
+  .envelope-screen.broken .env-top{opacity:0}
 
   .invite{
     position:absolute;inset:0;width:100%;height:100%;
-    perspective:2200px;
+    perspective:2200px;perspective-origin:50% 50%;
   }
-  /* 左右两扇铺满全屏的黑金门 */
+  /* 平摊在平面上的两页黑金请帖 */
   .door{
     position:absolute;top:0;width:50%;height:100%;z-index:2;
+    overflow:hidden;
     background:radial-gradient(circle at 50% 50%,rgba(212,180,106,.07),transparent 72%),
                linear-gradient(145deg,#2a241b,#14110d);
     box-shadow:inset 0 0 0 1px rgba(184,155,94,.14);
-    transition:transform 2.0s cubic-bezier(.37,.0,.16,1);
     backface-visibility:hidden;
+    transition:transform 1.55s cubic-bezier(.45,.05,.25,1);
     will-change:transform;
   }
-  .door-left{left:0;transform-origin:left center}
-  .door-right{right:0;transform-origin:right center}
+  /* 翻页时的受光阴影，模拟书页卷起的明暗 */
+  .door::before{
+    content:"";position:absolute;inset:0;z-index:7;pointer-events:none;
+    opacity:0;transition:opacity 1.1s ease;
+  }
+  .door-left::before{background:linear-gradient(90deg,rgba(0,0,0,.5),transparent 48%)}
+  .door-right::before{background:linear-gradient(270deg,rgba(0,0,0,.5),transparent 48%)}
+  .envelope-screen.open .door::before{opacity:1}
   .door::after{
     content:"";position:absolute;top:22px;bottom:22px;width:calc(100% - 44px);
     border:1px solid rgba(212,180,106,.45);pointer-events:none;
   }
   .door-left::after{left:22px;border-right:none}
   .door-right::after{right:22px;border-left:none}
-  .envelope-screen.open .door-left{transform:rotateY(-165deg)}
-  .envelope-screen.open .door-right{transform:rotateY(165deg)}
+  /* 中缝书脊阴影 */
+  .spine{
+    position:absolute;top:0;bottom:0;left:50%;width:28px;z-index:4;
+    transform:translateX(-50%);pointer-events:none;transition:opacity .8s ease;
+    background:linear-gradient(90deg,transparent,rgba(0,0,0,.5) 44%,rgba(212,180,106,.16) 50%,rgba(0,0,0,.5) 56%,transparent);
+  }
+  .envelope-screen.open .spine{opacity:0}
+  /* 两页以中缝为轴，同时从中间向两边对称翻开 */
+  .door-left{left:0;transform-origin:right center}
+  .door-right{right:0;transform-origin:left center}
+  .envelope-screen.open .door-right{transform:rotateY(-178deg)}
+  .envelope-screen.open .door-left{transform:rotateY(178deg)}
 
+  /* 火漆印：先像被外力碰到一样摇晃 */
   .wax{
-    position:absolute;top:50%;left:50%;z-index:5;transform:translate(-50%,-50%);
-    width:64px;height:64px;border-radius:50%;
+    position:absolute;top:50%;left:50%;z-index:6;transform:translate(-50%,-50%);
+    width:64px;height:64px;cursor:pointer;
+  }
+  .wax.shaking{animation:waxShake .55s cubic-bezier(.36,.07,.19,.97) both}
+  @keyframes waxShake{
+    0%{transform:translate(-50%,-50%) rotate(0)}
+    14%{transform:translate(-50%,-50%) rotate(-15deg) translateX(-3px)}
+    30%{transform:translate(-50%,-50%) rotate(13deg) translateX(3px)}
+    46%{transform:translate(-50%,-50%) rotate(-10deg) translateX(-2px)}
+    62%{transform:translate(-50%,-50%) rotate(7deg) translateX(1px)}
+    78%{transform:translate(-50%,-50%) rotate(-4deg)}
+    100%{transform:translate(-50%,-50%) rotate(0)}
+  }
+  .wax-half{
+    position:absolute;inset:0;border-radius:50%;
     background:radial-gradient(circle at 35% 30%,#c0392b,#8e2318 70%,#5e140c);
-    display:flex;align-items:center;justify-content:center;cursor:pointer;
     border:2px solid #d4b46a;
     box-shadow:0 6px 20px rgba(0,0,0,.55), inset 0 2px 5px rgba(255,255,255,.18), 0 0 0 3px rgba(212,180,106,.25);
-    transition:transform .5s ease, opacity .5s ease;
+    transition:transform .55s cubic-bezier(.4,0,.2,1), opacity .55s ease;
   }
-  .wax:active{transform:translate(-50%,-50%) scale(.92)}
-  .wax span{font-family:"STHeiti Medium",serif;font-size:25px;font-weight:600;color:#f0d48a;text-shadow:0 1px 3px rgba(0,0,0,.4);opacity:1}
-  .envelope-screen.open .wax{transform:translate(-50%,-50%) scale(.3);opacity:0}
+  .wax-l{clip-path:inset(0 50% 0 0)}
+  .wax-r{clip-path:inset(0 0 0 50%)}
+  .wax-half span{
+    position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    font-family:"STHeiti Medium",serif;font-size:25px;font-weight:600;
+    color:#f0d48a;text-shadow:0 1px 3px rgba(0,0,0,.4);
+  }
+  .wax:active .wax-l{transform:translateX(-2px)}
+  .wax:active .wax-r{transform:translateX(2px)}
+  .envelope-screen.broken .wax-l{transform:translate(-34px,-7px) rotate(-20deg);opacity:0}
+  .envelope-screen.broken .wax-r{transform:translate(34px,7px) rotate(20deg);opacity:0}
 
-  .env-tap{position:absolute;bottom:9%;left:0;right:0;z-index:6;
+  .env-tap{position:absolute;bottom:9%;left:0;right:0;z-index:8;
     font-size:11px;letter-spacing:.22em;color:#8a7b60;text-align:center;
     animation:breathe 2.4s ease-in-out infinite;transition:opacity .5s}
   @keyframes breathe{0%,100%{opacity:.45}50%{opacity:1}}
-  .envelope-screen.open .env-tap{opacity:0}
+  .envelope-screen.broken .env-tap{opacity:0}
+
+  /* ===== 封面：满铺云锦纹样 + 横竖斜排布文字 ===== */
+  .door-pattern{
+    position:absolute;inset:0;width:100%;height:100%;
+    opacity:.07;pointer-events:none;
+  }
+  .cover-text{position:absolute;z-index:3;color:#d4b46a;pointer-events:none;
+    transition:opacity .45s}
+  .envelope-screen.broken .cover-text{opacity:0}
+  .cover-vertical{
+    top:18%;left:22%;writing-mode:vertical-rl;
+    font-family:"STHeiti Medium",serif;font-size:24px;font-weight:600;
+    letter-spacing:.32em;opacity:.85;
+  }
+  .cover-vertical-en{
+    top:18%;right:20%;writing-mode:vertical-rl;
+    font-family:Georgia,serif;font-size:12px;letter-spacing:.38em;
+    text-transform:uppercase;opacity:.65;
+  }
+  .cover-slant{
+    top:14%;left:50%;transform:rotate(-28deg);
+    font-family:Georgia,serif;font-size:11px;letter-spacing:.26em;
+    text-transform:uppercase;opacity:.5;white-space:nowrap;
+  }
+  .cover-slant-b{
+    bottom:18%;right:8%;transform:rotate(-32deg);
+    font-family:Georgia,serif;font-size:10px;letter-spacing:.24em;
+    text-transform:uppercase;opacity:.45;white-space:nowrap;
+  }
+  .cover-stamp{
+    bottom:14%;left:12%;width:88px;height:88px;border-radius:50%;
+    border:1.5px solid rgba(212,180,106,.55);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    transform:rotate(-16deg);opacity:.72;text-align:center;
+    box-shadow:0 0 0 3px rgba(212,180,106,.12), inset 0 0 0 3px rgba(212,180,106,.12);
+  }
+  .cover-stamp .s-top{font-family:Georgia,serif;font-size:9px;letter-spacing:.2em}
+  .cover-stamp .s-mid{font-family:Georgia,serif;font-size:15px;font-weight:600;letter-spacing:.08em;margin:3px 0}
+  .cover-stamp .s-bot{font-family:"STHeiti",serif;font-size:9px;letter-spacing:.22em}
+  .cover-sub{
+    top:32%;left:0;right:0;text-align:center;
+    font-family:Georgia,serif;font-size:12px;letter-spacing:.36em;
+    text-transform:uppercase;opacity:.7;
+  }
+
+  /* ===== 南京地标线稿（封面双开门 + 主页面淡水印）===== */
+  .nj-defs{position:absolute;width:0;height:0;overflow:hidden;pointer-events:none}
+  .nj-art{
+    fill:none;stroke-width:1.1;
+    vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round;
+  }
+  .door-art{
+    position:absolute;bottom:0;left:0;width:100%;height:auto;display:block;
+    opacity:.5;stroke:#d4b46a;pointer-events:none;
+  }
+  /* 双开门上的南京图案点缀（错落非对称） */
+  .door-motif{position:absolute;stroke:#d4b46a;opacity:.48;pointer-events:none;display:block}
+  .door-left .dm-cloud{top:9%;left:13%;width:70px;height:70px}
+  .door-left .dm-plum{top:30%;left:34%;width:46px;height:46px;transform:rotate(-18deg)}
+  .door-left .dm-leaf{top:50%;left:14%;width:56px;height:56px;transform:rotate(24deg)}
+  .door-right .dm-plum{top:15%;right:24%;width:50px;height:50px;transform:rotate(14deg)}
+  .door-right .dm-leaf{top:36%;right:14%;width:58px;height:58px;transform:rotate(-20deg)}
+  .door-right .dm-boat{bottom:30%;right:12%;width:124px;height:auto}
+  .door-right .dm-cloud{bottom:14%;right:9%;width:58px;height:58px;opacity:.32}
+  .nj-watermark{
+    position:fixed;inset:0;z-index:0;
+    display:flex;flex-direction:column;justify-content:space-between;
+    padding:6vh 0;pointer-events:none;opacity:.34;overflow:hidden;
+  }
+  .nj-watermark svg{width:100%;height:auto;display:block;stroke:#b89b5e;flex:0 0 auto}
+  /* 祝福留言墙装饰带 */
+  .nj-band{
+    margin:2px -22px 6px;opacity:.52;pointer-events:none;overflow:hidden;
+  }
+  .nj-band svg{width:100%;height:auto;display:block;stroke:#b89b5e}
+  /* 主页面标题下方的南京天际线装饰带 */
+  .nj-inner{
+    margin:18px -22px 0;opacity:.62;pointer-events:none;overflow:hidden;
+  }
+  .nj-inner svg{width:100%;height:auto;display:block;stroke:#b89b5e}
+  .nj-caption{
+    text-align:center;font-size:10px;letter-spacing:.32em;color:var(--gold);
+    margin-top:-2px;text-transform:uppercase;
+  }
+  /* 南京装饰图案：梅花 / 梧桐叶 / 云锦回纹 / 秦淮画舫 */
+  .nj-scatter{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;opacity:.58}
+  .nj-scatter svg{position:absolute;display:block;stroke:#b89b5e}
+  .nj-scatter .s-plum1{width:40px;top:13%;left:4%;transform:rotate(-14deg)}
+  .nj-scatter .s-plum2{width:30px;top:52%;right:5%;transform:rotate(18deg)}
+  .nj-scatter .s-plum3{width:36px;bottom:12%;left:6%;transform:rotate(-8deg)}
+  .nj-scatter .s-leaf1{width:44px;top:30%;right:4%;transform:rotate(22deg)}
+  .nj-scatter .s-leaf2{width:38px;bottom:24%;right:6%;transform:rotate(-25deg)}
+  .nj-scatter .s-cloud1{width:70px;top:5%;right:4%}
+  .nj-scatter .s-cloud2{width:70px;bottom:4%;left:3%;transform:rotate(180deg)}
+  .nj-head-plum{width:26px;height:26px;stroke:#b89b5e;opacity:.85;flex:0 0 auto}
+  .nj-head-row{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:2px}
+  .nj-boat{width:150px;height:auto;display:block;margin:14px auto 0;stroke:#b89b5e;opacity:.68}
+  .wrap{position:relative;z-index:1}
+
+  /* ===== 给来宾的一段话 ===== */
+  .letter{margin:4px 0 26px;text-align:center;position:relative;z-index:1}
+  .letter-cn{font-size:14px;color:#5a5140;line-height:2;letter-spacing:.06em}
+  .letter-en{font-family:Georgia,serif;font-style:italic;font-size:12px;color:var(--muted);line-height:1.7;margin-top:10px;letter-spacing:.02em}
+  .letter-sign{font-family:Georgia,serif;font-size:11px;color:var(--gold);letter-spacing:.2em;margin-top:12px}
+
+  /* ===== 生日宴详情卡片 ===== */
+  .details{
+    position:relative;z-index:1;margin:6px 0 26px;
+    border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.82);
+    padding:20px 22px;backdrop-filter:blur(6px);
+  }
+  .details-head{
+    font-size:12px;color:var(--gold);letter-spacing:.24em;text-align:center;
+    margin-bottom:16px;text-transform:uppercase;
+  }
+  .detail-row{
+    display:flex;align-items:baseline;justify-content:space-between;
+    padding:10px 0;border-top:1px dashed var(--line);
+  }
+  .detail-row:first-of-type{border-top:none}
+  .detail-k{font-size:12px;color:var(--muted);letter-spacing:.08em}
+  .detail-k small{display:block;font-family:Georgia,serif;font-size:9px;letter-spacing:.14em;opacity:.75;margin-top:2px}
+  .detail-v{font-size:15px;color:var(--ink);font-weight:500;text-align:right}
+  .detail-v small{display:block;font-family:Georgia,serif;font-size:10px;color:var(--gold);font-weight:400;letter-spacing:.05em;margin-top:2px}
+
 </style>
 </head>
 <body>
 
+<!-- 南京地标线稿定义（供封面双开门与主页面水印复用） -->
+<svg class="nj-defs" aria-hidden="true">
+  <g id="njLine" class="nj-art">
+    <!-- 地平线 -->
+    <path d="M0 260 L1200 260"/>
+    <!-- 紫金山远山 -->
+    <path d="M0 178 Q55 128 112 150 Q170 104 232 140 Q282 120 330 156"/>
+    <path d="M0 200 Q70 168 140 186 Q210 158 280 184"/>
+    <!-- 明城墙与城楼（中华门意象） -->
+    <path d="M35 260 L35 208 h10 v-8 h10 v8 h10 v-8 h10 v8 h10 v-8 h10 v8 h10 v-8 h10 v8 h10 v-8 h10 v8 h10 v-8 h10 v8 h10 v-8 h10 v8 h10 v-8 h10 v8 h10 v-8 h10 v8 h10 v-8 h10 v8 h10 v-8 h10 v8 L275 208 L275 260"/>
+    <path d="M118 208 L118 184 L192 184 L192 208"/>
+    <path d="M108 184 Q155 168 202 184"/>
+    <path d="M114 184 L114 176 L196 176 L196 184"/>
+    <path d="M140 260 L140 232 A18 18 0 0 1 176 232 L176 260"/>
+    <!-- 鸡鸣寺塔（多层宝塔） -->
+    <path d="M356 62 L356 50 M356 50 L352 58 M356 50 L360 58"/>
+    <path d="M342 86 Q356 78 370 86"/>
+    <path d="M338 112 Q356 102 374 112 M346 86 L346 112 M366 86 L366 112"/>
+    <path d="M332 140 Q356 130 380 140 M340 112 L340 140 M372 112 L372 140"/>
+    <path d="M326 170 Q356 159 386 170 M334 140 L334 170 M378 140 L378 170"/>
+    <path d="M320 202 Q356 190 392 202 M328 170 L328 202 M384 170 L384 202"/>
+    <path d="M314 236 Q356 222 398 236 M322 202 L322 236 M390 202 L390 236"/>
+    <path d="M312 260 L312 236 L400 236 L400 260"/>
+    <!-- 紫峰大厦（南京地标，斜切塔冠） -->
+    <path d="M460 260 L460 96 L520 96 L520 260"/>
+    <path d="M460 96 L490 44 L520 74 L520 96"/>
+    <path d="M490 44 L490 24"/>
+    <path d="M472 96 L472 260 M490 96 L490 260 M508 96 L508 260"/>
+    <path d="M460 132 L520 132 M460 168 L520 168 M460 204 L520 204 M460 236 L520 236"/>
+    <!-- 现代楼群 -->
+    <path d="M545 260 L545 150 L592 150 L592 260 M559 150 L559 260 M578 150 L578 260"/>
+    <path d="M604 260 L604 122 L654 122 L654 260 M618 122 L618 260 M638 122 L638 260"/>
+    <path d="M666 260 L666 168 L716 168 L716 260 M682 168 L682 260 M700 168 L700 260"/>
+    <path d="M728 260 L728 138 L782 138 L782 260 M744 138 L744 260 M766 138 L766 260"/>
+    <path d="M794 260 L794 178 L840 178 L840 260 M808 178 L808 260 M826 178 L826 260"/>
+    <path d="M852 260 L852 152 L902 152 L902 260 M868 152 L868 260 M886 152 L886 260"/>
+    <path d="M914 260 L914 186 L960 186 L960 260 M930 186 L930 260 M946 186 L946 260"/>
+    <!-- 玄武湖水波 -->
+    <path d="M972 240 q14 -6 28 0 t28 0 t28 0 t28 0 t28 0 t28 0"/>
+    <path d="M994 252 q14 -6 28 0 t28 0 t28 0 t28 0 t28 0"/>
+    <!-- 淡月 -->
+    <path d="M1120 66 a18 18 0 1 0 0.1 0"/>
+  </g>
+  <!-- 南京市花：梅花（五瓣） -->
+  <g id="njPlum" class="nj-art">
+    <circle cx="50" cy="30" r="11"/>
+    <circle cx="69" cy="44" r="11"/>
+    <circle cx="62" cy="66" r="11"/>
+    <circle cx="38" cy="66" r="11"/>
+    <circle cx="31" cy="44" r="11"/>
+    <circle cx="50" cy="50" r="3"/>
+    <path d="M50 47 L50 41 M53 50 L59 48 M47 50 L41 48 M52 53 L55 58 M48 53 L45 58"/>
+  </g>
+  <!-- 梧桐叶（南京行道树） -->
+  <g id="njLeaf" class="nj-art">
+    <path d="M50 90 L50 66"/>
+    <path d="M50 66 C30 62 18 48 20 30 C28 34 36 40 42 48 C36 34 38 18 50 10 C62 18 64 34 58 48 C64 40 72 34 80 30 C82 48 70 62 50 66 Z"/>
+    <path d="M50 66 L50 20 M50 60 L30 36 M50 60 L70 36"/>
+  </g>
+  <!-- 云锦回纹角花 -->
+  <g id="njCloud" class="nj-art">
+    <path d="M6 6 H94 V18 H18 V94 H6 Z"/>
+    <path d="M26 26 H82 V38 H38 V82 H26 Z"/>
+    <path d="M46 46 H70 V58 H58 V70 H46 Z"/>
+  </g>
+  <!-- 秦淮画舫 -->
+  <g id="njBoat" class="nj-art">
+    <path d="M10 56 Q80 70 150 56 L138 66 Q80 76 22 66 Z"/>
+    <path d="M36 56 L36 34 H124 V56"/>
+    <path d="M30 34 Q80 20 130 34"/>
+    <path d="M52 34 V56 M80 30 V56 M108 34 V56"/>
+    <path d="M80 20 V12 M74 16 H86"/>
+  </g>
+  <!-- 封面满铺云锦回纹 -->
+  <pattern id="coverPat" width="72" height="72" patternUnits="userSpaceOnUse">
+    <g fill="none" stroke="#d4b46a" stroke-width="1.2">
+      <path d="M4 4 H68 V14 H14 V68 H4 Z"/>
+      <path d="M22 22 H58 V32 H32 V58 H22 Z"/>
+      <path d="M38 38 H50 V46 H46 V50 H38 Z"/>
+    </g>
+  </pattern>
+</svg>
+
 <div class="envelope-screen" id="envelopeScreen">
   <div class="env-top">A LETTER FOR YOU</div>
   <div class="invite">
-    <div class="door door-left"></div>
-    <div class="door door-right"></div>
-    <div class="wax" id="waxSeal"><span>开</span></div>
+    <div class="door door-left">
+      <svg class="door-pattern" viewBox="0 0 600 900" preserveAspectRatio="none"><rect width="600" height="900" fill="url(#coverPat)"/></svg>
+      <svg class="door-art" viewBox="0 0 600 260"><use href="#njLine"/></svg>
+      <svg class="door-motif dm-cloud" viewBox="0 0 100 100"><use href="#njCloud"/></svg>
+      <svg class="door-motif dm-plum" viewBox="0 0 100 100"><use href="#njPlum"/></svg>
+      <svg class="door-motif dm-leaf" viewBox="0 0 100 100"><use href="#njLeaf"/></svg>
+      <div class="cover-text cover-sub">TWENTY · 二十</div>
+      <div class="cover-text cover-vertical">二十岁生日宴</div>
+      <div class="cover-text cover-slant">20th Birthday</div>
+      <div class="cover-text cover-stamp">
+        <span class="s-top">INVITATION</span>
+        <span class="s-mid">10 · 12</span>
+        <span class="s-bot">南京 · 周二</span>
+      </div>
+    </div>
+    <div class="door door-right">
+      <svg class="door-pattern" viewBox="0 0 600 900" preserveAspectRatio="none"><rect width="600" height="900" fill="url(#coverPat)"/></svg>
+      <svg class="door-art" viewBox="600 0 600 260"><use href="#njLine"/></svg>
+      <svg class="door-motif dm-plum" viewBox="0 0 100 100"><use href="#njPlum"/></svg>
+      <svg class="door-motif dm-leaf" viewBox="0 0 100 100"><use href="#njLeaf"/></svg>
+      <svg class="door-motif dm-boat" viewBox="0 0 160 80"><use href="#njBoat"/></svg>
+      <svg class="door-motif dm-cloud" viewBox="0 0 100 100"><use href="#njCloud"/></svg>
+      <div class="cover-text cover-vertical-en">Gong Xuhe · 2027</div>
+      <div class="cover-text cover-slant-b">NANJING · 南京</div>
+    </div>
+    <div class="spine" aria-hidden="true"></div>
+    <div class="wax" id="waxSeal">
+      <div class="wax-half wax-l"><span>开</span></div>
+      <div class="wax-half wax-r"><span>开</span></div>
+    </div>
   </div>
   <div class="env-tap" id="envTap">轻触火漆印 · 展开请帖</div>
+</div>
+
+<!-- 主页面贯穿全页的淡水印 -->
+<div class="nj-watermark" aria-hidden="true">
+  <svg viewBox="0 0 1200 260"><use href="#njLine"/></svg>
+  <svg viewBox="0 0 1200 260"><use href="#njLine"/></svg>
+  <svg viewBox="0 0 1200 260"><use href="#njLine"/></svg>
+</div>
+<!-- 南京元素散落点缀（梅花 / 梧桐叶 / 云锦回纹） -->
+<div class="nj-scatter" aria-hidden="true">
+  <svg class="s-plum1" viewBox="0 0 100 100"><use href="#njPlum"/></svg>
+  <svg class="s-plum2" viewBox="0 0 100 100"><use href="#njPlum"/></svg>
+  <svg class="s-plum3" viewBox="0 0 100 100"><use href="#njPlum"/></svg>
+  <svg class="s-leaf1" viewBox="0 0 100 100"><use href="#njLeaf"/></svg>
+  <svg class="s-leaf2" viewBox="0 0 100 100"><use href="#njLeaf"/></svg>
+  <svg class="s-cloud1" viewBox="0 0 100 100"><use href="#njCloud"/></svg>
+  <svg class="s-cloud2" viewBox="0 0 100 100"><use href="#njCloud"/></svg>
 </div>
 
 <div class="wrap">
@@ -185,9 +480,22 @@
     <h1>二十岁生日宴</h1>
     <div class="sub">Gong Xuhe</div>
     <div class="rule"></div>
+    <div class="nj-inner" aria-hidden="true"><svg viewBox="0 0 1200 260"><use href="#njLine"/></svg></div>
+    <div class="nj-head-row">
+      <svg class="nj-head-plum" viewBox="0 0 100 100" aria-hidden="true"><use href="#njPlum"/></svg>
+      <div class="nj-caption">NANJING · 南京</div>
+      <svg class="nj-head-plum" viewBox="0 0 100 100" aria-hidden="true"><use href="#njPlum"/></svg>
+    </div>
   </header>
 
+  <div class="letter">
+    <div class="letter-cn">一晃二十岁，想把这一天的欢喜分给你。<br>愿我们举杯的时候，风正好、灯正暖，<br>往后的每一年，都还像今晚这样坐在一起。</div>
+    <div class="letter-en">Here's to twenty years, and to the friends who make them worth celebrating. May the light be warm and the table be full — tonight and every year to come.</div>
+    <div class="letter-sign">— GONG XUHE · 2027.10.12 —</div>
+  </div>
+
   <section class="countdown">
+    <svg class="nj-cd-water" viewBox="0 0 1200 260" aria-hidden="true"><use href="#njLine"/></svg>
     <div class="cd-label">距离生日2027.10.12还有</div>
     <div class="cd-grid">
       <div class="cd-item"><div class="cd-num" id="cdD">--</div><div class="cd-unit">天</div></div>
@@ -198,19 +506,37 @@
       <div class="cd-sep">:</div>
       <div class="cd-item"><div class="cd-num" id="cdS">--</div><div class="cd-unit">秒</div></div>
     </div>
-    <div class="cd-note" id="cdNote">2027年10月12日</div>
   </section>
 
   <section class="countdown countdown--event">
+    <svg class="nj-cd-water" viewBox="0 0 1200 260" aria-hidden="true"><use href="#njLine"/></svg>
     <div class="cd-event-label">距离生日宴还有</div>
     <div class="cd-event-value tbd" id="eventValue">时间待定</div>
     <div class="cd-event-note" id="eventNote">临近生日月公布</div>
   </section>
 
+  <div class="details">
+    <div class="details-head">生日宴详情 · Party Details</div>
+    <div class="detail-row">
+      <div class="detail-k">日期<small>DATE</small></div>
+      <div class="detail-v">2027年10月12日 · 周二<small>Tuesday, October 12, 2027</small></div>
+    </div>
+    <div class="detail-row">
+      <div class="detail-k">地点<small>VENUE</small></div>
+      <div class="detail-v">南京<small>Nanjing</small></div>
+    </div>
+    <div class="detail-row">
+      <div class="detail-k">晚宴<small>DINNER</small></div>
+      <div class="detail-v">海底捞 · 20:00 左右<small>Haidilao · around 8:00 PM</small></div>
+    </div>
+  </div>
+
   <div class="section-head">
     <h2><span class="dot" id="statusDot"></span>祝福留言墙</h2>
     <span class="count" id="msgCount">0 条祝福</span>
   </div>
+  <div class="nj-band" aria-hidden="true"><svg viewBox="0 0 1200 260"><use href="#njLine"/></svg></div>
+  <svg class="nj-boat" viewBox="0 0 160 80" aria-hidden="true"><use href="#njBoat"/></svg>
 
   <div class="tools">
     <button id="exportBtn" type="button">导出祝福</button>
@@ -243,14 +569,18 @@
   var screen=document.getElementById('envelopeScreen');
   var seal=document.getElementById('waxSeal');
   function openLetter(){
-    if(screen.classList.contains('open')) return;
-    screen.classList.add('open');
-    // 门推开、内页稍停后，主页面整体缓缓淡入
+    if(screen.classList.contains('broken') || seal.classList.contains('shaking')) return;
+    // 1) 像被外力碰到：火漆印先摇晃一下
+    seal.classList.add('shaking');
+    // 2) 摇晃完裂成两瓣、封面文字淡出
+    setTimeout(function(){ screen.classList.add('broken'); }, 550);
+    // 3) 两页像翻书一样以中缝为轴先后翻开，下面的内容慢慢浮现
+    setTimeout(function(){ screen.classList.add('open'); }, 950);
     setTimeout(function(){
       var w=document.querySelector('.wrap');
       if(w) w.classList.add('revealed');
     }, 1200);
-    setTimeout(function(){ screen.style.display='none'; }, 3000);
+    setTimeout(function(){ screen.style.display='none'; }, 3600);
   }
   seal.addEventListener('click',openLetter);
 })();
@@ -264,7 +594,6 @@ function targetDate(){
   return t;
 }
 const target=targetDate();
-document.getElementById('cdNote').textContent=target.getFullYear()+'年10月12日';
 function tick(){
   let diff=Math.max(0,target.getTime()-Date.now());
   const d=Math.floor(diff/86400000); diff-=d*86400000;
@@ -282,7 +611,7 @@ tick(); setInterval(tick,1000);
 /* ---------- 倒计时 2：生日宴活动时间 ----------
    填法：把 EVENT_DATE 改成 '2027-10-02T18:00:00' 这种格式即可自动倒计时。
    留空则显示"时间待定"。以后给我日期我改这一行重新发布。 */
-const EVENT_DATE=''; // ← 活动时间，例：'2027-10-02T18:00:00'
+const EVENT_DATE='2027-10-12T20:00:00'; // ← 生日宴晚宴时间（海底捞 · 20:00 左右）
 (function(){
   const val=document.getElementById('eventValue');
   const note=document.getElementById('eventNote');
@@ -301,7 +630,7 @@ const EVENT_DATE=''; // ← 活动时间，例：'2027-10-02T18:00:00'
     const h=Math.floor(diff/3600000); diff-=h*3600000;
     const m=Math.floor(diff/60000);
     val.textContent=d+' 天 '+h+' 时 '+m+' 分';
-    note.textContent=t.getFullYear()+'年'+(t.getMonth()+1)+'月'+t.getDate()+'日';
+    note.textContent='海底捞 · 20:00 左右 · 南京';
   }
   tEvent(); setInterval(tEvent,30000);
 })();
